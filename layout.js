@@ -18,7 +18,8 @@ const defs = `<svg width="0" height="0" style="position:absolute" aria-hidden="t
     <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .35"/></feComponentTransfer></filter>
   </defs>
 </svg>`;
-const header = `<header class="top">
+const header = `<a class="skip" href="#top">Skip to the page</a>
+<header class="top">
   <a class="logo" href="index.html">The Long Box</a>
   <nav class="scroll" aria-label="Pages">
     ${pages.map(([href, name]) => `<a href="${href}"${href === here ? ' aria-current="page"' : ''}>${name}</a>`).join('')}
@@ -57,13 +58,11 @@ const setMenu = open => {
   else { drawer.classList.remove('open'); setTimeout(() => { if (!drawer.classList.contains('open')) drawer.hidden = true; }, 250); }
   btn.setAttribute('aria-expanded', open);
   document.documentElement.classList.toggle('menu-open', open);
+  document.querySelectorAll('header.top, main, footer').forEach(el => { el.inert = open; }); // keep Tab inside the panel
   (open ? drawer.querySelector('nav [aria-current=page]') || drawer.querySelector('nav a') : btn).focus();
 };
 btn.addEventListener('click', () => setMenu(true));
 document.getElementById('drawerX').addEventListener('click', () => setMenu(false));
 drawer.addEventListener('click', e => { if (e.target === drawer) setMenu(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !drawer.hidden) setMenu(false); });
-drawer.querySelectorAll('nav a').forEach(a => a.addEventListener('click', e => {
-  if (a.getAttribute('href').startsWith('#')) setMenu(false);
-}));
 }

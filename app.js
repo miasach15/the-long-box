@@ -8,6 +8,17 @@ const store = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 
+// Arrow keys move between tabs, as screen reader users expect.
+document.querySelectorAll('[role=tablist]').forEach(list => list.addEventListener('keydown', e => {
+  const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
+  if (!step) return;
+  const tabs = [...list.querySelectorAll('[role=tab]')], i = tabs.indexOf(document.activeElement);
+  if (i < 0) return;
+  e.preventDefault();
+  const next = tabs[(i + step + tabs.length) % tabs.length];
+  next.focus(); next.click();
+}));
+
 /* ---------- 1. The record and its toy figures (home page) ---------- */
 if (on('disc')) {
 $('grooves').innerHTML = Array.from({length: 28}, (_, i) =>
@@ -192,7 +203,11 @@ const shows = [
   ['Agatha All Along', 'Disney+', '2024', 'Live action', "Agatha Harkness walks the Witches' Road."],
   ['Your Friendly Neighborhood Spider-Man', 'Disney+', '2025–', 'Animated', "Peter Parker's first year as Spider-Man."],
   ['Daredevil: Born Again', 'Disney+', '2025–', 'Live action', 'Matt Murdock against Mayor Wilson Fisk.'],
-  ['Ironheart', 'Disney+', '2025', 'Live action', 'Riri Williams builds her own armor.']
+  ['Ironheart', 'Disney+', '2025', 'Live action', 'Riri Williams builds her own armor.'],
+  ['Eyes of Wakanda', 'Disney+', '2025', 'Animated', 'Wakandan warriors track down stolen vibranium across history.'],
+  ['Marvel Zombies', 'Disney+', '2025', 'Animated', 'A handful of survivors against an undead Marvel universe.'],
+  ['Wonder Man', 'Disney+', '2026', 'Live action', 'Simon Williams, a struggling actor with real powers to hide.'],
+  ['VisionQuest', 'Disney+', '2026', 'Live action', 'Vision sets out to learn who he is after WandaVision.']
 ].map(([title, network, years, kind, hook], i) => ({ch: String(i + 2).padStart(2, '0'), id: 'tv-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, ''), title, network, years, kind, hook,
   era: +years.slice(0, 4) < 2013 ? 'Classic TV' : +years.slice(0, 4) < 2021 ? '2010s TV' : 'Disney+'}));
 
@@ -264,6 +279,7 @@ store.set('longbox-watched', normIds(store.get('longbox-watched', [])));
 // Shared by every page, so account sync works wherever someone signs in.
 window.LB = Object.assign(window.LB || {}, {
   watched: () => store.get('longbox-watched', []),
+  quizResult: kind => store.get('longbox-' + kind, null),
   normIds,
   titleOf: id => (releaseFilms.find(f => f.id === id) || shows.find(x => x.id === id))?.title,
   setWatched: ids => { store.set('longbox-watched', normIds(ids)); dispatchEvent(new Event('lb-watched')); }
@@ -285,6 +301,10 @@ const drawTracks = () => {
 };
 const drawMeter = () => {
   $('wCount').textContent = films.filter(f => watched.has(f.id)).length;
+  const next = films.find(f => !watched.has(f.id));
+  $('upNext').innerHTML = next
+    ? `Up next: <button type="button" data-next="${next.id}" data-side="${next.side}">${esc(next.title)}</button>`
+    : 'Every movie watched. That is the whole MCU.';
   const tvGot = shows.filter(s => watched.has(s.id)).length;
   const phases = ['One', 'Two', 'Three', 'Four', 'Five', 'Six'];
   $('bars').innerHTML = phases.map((p, i) => {
@@ -301,17 +321,36 @@ $('tracks').addEventListener('change', e => {
   window.LB?.onWatched?.([...watched]);
   drawMeter();
 });
-document.querySelectorAll('.sides button').forEach(b => b.addEventListener('click', () => {
-  side = b.dataset.side;
-  document.querySelectorAll('.sides button').forEach(x => x.setAttribute('aria-selected', x === b));
+const setSide = s => {
+  side = s;
+  document.querySelectorAll('.sides button').forEach(x => x.setAttribute('aria-selected', x.dataset.side === s));
   drawTracks();
-}));
+};
+document.querySelectorAll('.sides button').forEach(b => b.addEventListener('click', () => setSide(b.dataset.side)));
+$('upNext').addEventListener('click', e => {
+  const b = e.target.closest('[data-next]'); if (!b) return;
+  setSide(b.dataset.side);
+  const box = $('w-' + b.dataset.next);
+  box.focus({preventScroll: true});
+  box.closest('li').scrollIntoView({block: 'center'});
+});
+// Clearing can be undone for a few seconds, so a stray tap never wipes someone's list.
+let undo = null, undoTimer;
+const saveAll = () => { store.set('longbox-watched', [...watched]); drawTracks(); drawMeter(); window.LB?.onWatched?.([...watched]); };
+const endUndo = () => { undo = null; $('resetW').textContent = 'Clear my ticks'; };
 $('resetW').addEventListener('click', () => {
-  films.forEach(f => watched.delete(f.id));
-  store.set('longbox-watched', [...watched]); drawTracks(); drawMeter(); window.LB?.onWatched?.([...watched]);
+  clearTimeout(undoTimer);
+  if (undo) { undo.forEach(id => watched.add(id)); endUndo(); saveAll(); return; }
+  const had = films.filter(f => watched.has(f.id)).map(f => f.id);
+  if (!had.length) return;
+  had.forEach(id => watched.delete(id));
+  undo = had; $('resetW').textContent = `Undo (put back ${had.length})`;
+  undoTimer = setTimeout(endUndo, 10000);
+  saveAll();
 });
 addEventListener('lb-watched', () => { watched = new Set(store.get('longbox-watched', [])); drawTracks(); drawMeter(); });
-drawTracks(); drawMeter();
+// Open on the side the visitor has reached.
+setSide((films.find(f => !watched.has(f.id)) || films[0]).side); drawMeter();
 $('wTotal').textContent = films.length;
 }
 
@@ -360,7 +399,7 @@ const comicTiers = [
 const filmId = t => releaseFilms.find(f => f.title === t)?.id;
 const showId = t => shows.find(s => s.title === t)?.id;
 const swId = t => 'sw-' + t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-// Picked for Doomsday's announced cast and the multiverse story. [title, type, year, why]
+// Picked for Doomsday's cast and the multiverse story. [title, type, year, why]
 // Fox films keep the same IDs they had as "extras", so earlier ticks still count.
 const foxId = (t, y) => swId(t + ' ' + y);
 const doomTiers = [
@@ -385,8 +424,8 @@ const doomTiers = [
     ['The Falcon and the Winter Soldier', 'Series', 2021, 'Needed for Brave New World and Thunderbolts*: Sam takes up the shield, and John Walker becomes U.S. Agent.']
   ]],
   ['Essential', 'The heart of the story', [
-    ['X-Men', 'Movie', 2000, 'Meet Patrick Stewart\'s Xavier and Ian McKellen\'s Magneto, part of the X-Men cast announced for Doomsday.', foxId('X-Men', 2000)],
-    ['X2', 'Movie', 2003, 'Cyclops, Mystique and Nightcrawler, who are all in the announced cast.', foxId('X2', 2003)],
+    ['X-Men', 'Movie', 2000, 'Meet Patrick Stewart\'s Xavier and Ian McKellen\'s Magneto, part of the X-Men cast in Doomsday.', foxId('X-Men', 2000)],
+    ['X2', 'Movie', 2003, 'Cyclops, Mystique and Nightcrawler, who are all in the Doomsday cast.', foxId('X2', 2003)],
     ['The Avengers', 'Movie', 2012, 'The team comes together, and Loki\'s first big scheme.'],
     ['Deadpool', 'Movie', 2016, 'Wade Wilson\'s origin, which Deadpool & Wolverine builds on.', foxId('Deadpool', 2016)],
     ['Logan', 'Movie', 2017, 'Wolverine and Xavier\'s farewell, which Deadpool & Wolverine picks up from.', foxId('Logan', 2017)],
@@ -396,23 +435,23 @@ const doomTiers = [
     ['Loki (season 2)', 'Series', 2023, 'How Loki ends up holding the timelines together.'],
     ['Deadpool & Wolverine', 'Movie', 2024, 'The Fox X-Men universe crashes into the MCU, and Channing Tatum\'s Gambit finally appears.'],
     ['Captain America: Brave New World', 'Movie', 2025, 'Sam Wilson\'s first movie as Captain America.'],
-    ['Thunderbolts*', 'Movie', 2025, 'Bucky, Yelena and a brand-new team, all in the announced cast.'],
+    ['Thunderbolts*', 'Movie', 2025, 'Bucky, Yelena and a brand-new team, all in the Doomsday cast.'],
     ['The Fantastic Four: First Steps', 'Movie', 2025, 'Marvel\'s First Family, and the setup for Doctor Doom.']
   ]],
   ['Recommended', 'Who is coming back', [
     ['Deadpool 2', 'Movie', 2018, 'More Wade before Deadpool & Wolverine.', foxId('Deadpool 2', 2018)],
-    ['Shang-Chi and the Legend of the Ten Rings', 'Movie', 2021, 'Simu Liu\'s Shang-Chi, who is in the announced cast.'],
+    ['Shang-Chi and the Legend of the Ten Rings', 'Movie', 2021, 'Simu Liu\'s Shang-Chi, who is in the Doomsday cast.'],
     ['Spider-Man: No Way Home', 'Movie', 2021, 'How the multiverse cracks open.'],
     ['Doctor Strange in the Multiverse of Madness', 'Movie', 2022, 'Incursions, and Patrick Stewart\'s Xavier in the MCU.'],
-    ['Black Panther: Wakanda Forever', 'Movie', 2022, 'Shuri, M\'Baku and Namor, all in the announced cast.'],
-    ['Ant-Man and the Wasp: Quantumania', 'Movie', 2023, 'Paul Rudd\'s latest as Ant-Man, also in the announced cast.'],
+    ['Black Panther: Wakanda Forever', 'Movie', 2022, 'Shuri, M\'Baku and Namor, all in the Doomsday cast.'],
+    ['Ant-Man and the Wasp: Quantumania', 'Movie', 2023, 'Paul Rudd\'s Ant-Man, who is also in the Doomsday cast.'],
     ['The Marvels', 'Movie', 2023, 'Its mid-credits scene brings Kelsey Grammer\'s Beast into the MCU.']
   ]],
   ['Deep cuts', 'Optional, for the full picture', [
     ['X-Men: The Last Stand', 'Movie', 2006, 'Kelsey Grammer\'s first turn as Beast.', foxId('X-Men: The Last Stand', 2006)],
     ['X-Men: Days of Future Past', 'Movie', 2014, 'Both generations of X-Men together.', foxId('X-Men: Days of Future Past', 2014)],
     ['What If...?', 'Series', 2021, 'Animated what-ifs across the multiverse.'],
-    ['Spider-Man: Brand New Day', 'Movie', 2026, 'The newest MCU movie before Doomsday.']
+    ['Spider-Man: Brand New Day', 'Movie', 2026, 'The last MCU movie before Doomsday.']
   ]]
 ];
 const isComics = $('swList').dataset.kind === 'comics';
@@ -430,16 +469,21 @@ const draw = () => {
   $('swCount').textContent = got; $('swTotal').textContent = core.length;
   $('swBar').style.width = (got / core.length * 100) + '%';
   $('swEss').textContent = `${essGot} of ${ess.length} ${isComics ? 'start-here picks' : 'essentials'}`;
+  const next = core.find(i => !seen.has(i.id));
+  $('swNext').innerHTML = next ? `Up next: <b>${esc(next.title)}</b>` : 'You have finished the list.';
+  const focused = $('swList').contains(document.activeElement) ? document.activeElement.id : null;
   $('swList').innerHTML = parts.map(([tag, name, items]) => {
     const rows = items.filter(i => (mode !== 'ess' || essentials.has(i.title)) && (mode !== 'left' || !seen.has(i.id)));
     if (!rows.length) return '';
-    return `<section class="swpart"><h3><span>${tag}</span>${esc(name)}</h3><ol>${rows.map(i => `
+    return `<section class="swpart"><h2><span>${tag}</span>${esc(name)}</h2><ol>${rows.map(i => `
       <li class="${seen.has(i.id) ? 'done' : ''}"><label for="s-${i.id}">
         <input type="checkbox" id="s-${i.id}" data-id="${i.id}" ${seen.has(i.id) ? 'checked' : ''}>
         <span class="swt"><span class="swn">${items.indexOf(i) + 1}</span><b>${esc(i.title)}</b>${i.why ? `<small>${esc(i.why)}${i.by ? ` <i class="by">${esc(i.by)}</i>` : ''}</small>` : ''}</span>
         <span class="swk ${i.type.toLowerCase()}">${i.type}</span><span class="swy">${i.year}</span>
       </label></li>`).join('')}</ol></section>`;
   }).join('') || '<p class="empty">Nothing left on this list. You are ready.</p>';
+  // Redrawing would drop keyboard focus, so put it back where it was.
+  if (focused) ($(focused) || $('swList').querySelector('input'))?.focus({preventScroll: true});
 };
 $('swList').addEventListener('change', e => {
   const id = e.target.dataset.id; if (!id) return;
@@ -518,23 +562,29 @@ if (on('glove')) {
 
 const stones = [
   {key:'space', name:'Space', label:'BLUE', color:'#2f7cf6', slot:[281,208,'k'], box:[420,40],
-   q:'In The First Avenger, which villain takes the Tesseract from a church in Norway?',
-   opts:['Red Skull','Arnim Zola','Baron Zemo','Ulysses Klaue'], a:0},
+   pool: [['In The First Avenger, which villain takes the Tesseract from a church in Norway?', ['Red Skull', 'Arnim Zola', 'Baron Zemo', 'Ulysses Klaue']],
+     ['What is the glowing blue cube that holds the Space Stone called?', ['The Tesseract', 'The Aether', 'The Orb', 'The Casket of Ancient Winters']],
+     ['In Infinity War, who hands Thanos the Space Stone to save Thor?', ['Loki', 'Heimdall', 'Valkyrie', 'Hulk']]]},
   {key:'mind', name:'Mind', label:'YELLOW', color:'#f6c22b', slot:[260,274,'c'], box:[4,330],
-   q:'Which character is brought to life with the Mind Stone set in his forehead?',
-   opts:['Ultron','J.A.R.V.I.S.','Vision','Adam Warlock'], a:2},
+   pool: [['Which character is brought to life with the Mind Stone set in his forehead?', ['Vision', 'Ultron', 'J.A.R.V.I.S.', 'Adam Warlock']],
+     ['In The Avengers, what is the Mind Stone hidden inside?', ['Loki\'s scepter', 'Thor\'s hammer', 'Iron Man\'s arc reactor', 'Captain America\'s shield']],
+     ['Who gets powers from the same Mind Stone experiments as Wanda?', ['Her brother, Pietro', 'Bucky Barnes', 'Yelena Belova', 'Helen Cho']]]},
   {key:'reality', name:'Reality', label:'RED', color:'#e0261b', slot:[239,208,'k'], box:[4,40],
-   q:'The Reality Stone first shows up as a red, liquid weapon. What is it called?',
-   opts:['The Orb','The Aether','The Darkhold','The Tesseract'], a:1},
+   pool: [['The Reality Stone first shows up as a red, liquid weapon. What is it called?', ['The Aether', 'The Orb', 'The Darkhold', 'The Tesseract']],
+     ['In The Dark World, whose body does the Aether enter?', ['Jane Foster', 'Darcy Lewis', 'Frigga', 'Sif']],
+     ['After The Dark World, who is asked to look after the Aether?', ['The Collector', 'The Grandmaster', 'Nick Fury', 'The Ancient One']]]},
   {key:'power', name:'Power', label:'PURPLE', color:'#8b46d9', slot:[323,208,'k'], box:[420,120],
-   q:'In Guardians of the Galaxy, who steals the Orb on Morag?',
-   opts:['Gamora','Rocket','Yondu','Peter Quill'], a:3},
+   pool: [['In Guardians of the Galaxy, who steals the Orb on Morag?', ['Peter Quill', 'Gamora', 'Rocket', 'Yondu']],
+     ['Which villain sets the Power Stone in his hammer?', ['Ronan', 'Ego', 'Hela', 'Malekith']],
+     ['Which planet guards the Power Stone after the first Guardians movie?', ['Xandar', 'Vormir', 'Sakaar', 'Titan']]]},
   {key:'time', name:'Time', label:'GREEN', color:'#2fbf62', slot:[369,238,'t'], box:[420,330],
-   q:'Doctor Strange keeps the Time Stone inside what?',
-   opts:['The Eye of Agamotto','The Cloak of Levitation','The Book of Cagliostro','The Sling Ring'], a:0},
+   pool: [['Doctor Strange keeps the Time Stone inside what?', ['The Eye of Agamotto', 'The Cloak of Levitation', 'The Book of Cagliostro', 'The Sling Ring']],
+     ['In Infinity War, how many futures does Doctor Strange look at?', ['14,000,605', '1,000,000', '3,000', '616']],
+     ['In Endgame, who gives Bruce Banner the Time Stone in 2012?', ['The Ancient One', 'Wong', 'Doctor Strange', 'Mordo']]]},
   {key:'soul', name:'Soul', label:'ORANGE', color:'#f08a24', slot:[197,208,'k'], box:[4,150],
-   q:'On which planet does Thanos trade a life for the Soul Stone?',
-   opts:['Titan','Xandar','Vormir','Sakaar'], a:2}
+   pool: [['On which planet does Thanos trade a life for the Soul Stone?', ['Vormir', 'Titan', 'Xandar', 'Sakaar']],
+     ['Who guards the Soul Stone?', ['Red Skull', 'The Collector', 'Ebony Maw', 'Ronan']],
+     ['In Endgame, who travels with Clint to find the Soul Stone?', ['Natasha', 'Steve', 'Nebula', 'Scott']]]}
 ];
 const slotShape = ([x, y, k], key) =>
   k === 'c' ? `<ellipse class="slot" id="s-${key}" cx="${x}" cy="${y}" rx="22" ry="26"/><ellipse class="gl" cx="${x - 7}" cy="${y - 9}" rx="6" ry="8"/>`
@@ -560,6 +610,15 @@ const lightSlots = () => stones.forEach(s => {
   el.classList.toggle('lit', got.has(s.key));
   el.style.fill = got.has(s.key) ? s.color : '';
 });
+// Each round draws one question per stone and shuffles the answers. In the data, the first answer is the right one.
+const shuffle = list => list.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+const last = {};
+const deal = () => stones.forEach(s => {
+  const choices = s.pool.map((_, i) => i).filter(i => i !== last[s.key]);
+  last[s.key] = choices[Math.floor(Math.random() * choices.length)];
+  const [q, opts] = s.pool[last[s.key]];
+  s.q = q; s.opts = shuffle(opts); s.a = s.opts.indexOf(opts[0]);
+});
 const showQ = () => {
   const s = stones[qi];
   $('qStep').textContent = `Stone ${qi + 1} of 6 · ${s.name}`;
@@ -576,7 +635,7 @@ const finish = () => {
   $('qText').textContent = n === 6 ? 'All six stones. Try not to snap.' : `${n} of 6 stones. The Gauntlet still has empty slots.`;
   $('qOpts').innerHTML = '';
   $('qFb').textContent = '';
-  $('qNext').textContent = 'Start over';
+  $('qNext').textContent = 'Play again, new questions';
   $('qNext').hidden = false;
 };
 $('qOpts').addEventListener('click', e => {
@@ -598,11 +657,13 @@ $('qOpts').addEventListener('click', e => {
   $('qNext').focus();
 });
 $('qNext').addEventListener('click', () => {
-  if ($('qNext').textContent === 'Start over') { qi = 0; got.clear(); lightSlots(); drawCallouts(); $('powr').textContent = '0 / 6'; showQ(); return; }
+  if ($('qNext').textContent === 'Play again, new questions') { qi = 0; got.clear(); lightSlots(); drawCallouts(); $('powr').textContent = '0 / 6'; deal(); showQ(); return; }
   qi++;
-  qi < 6 ? showQ() : finish();
+  if (qi >= 6) { finish(); return; }
+  showQ();
+  $('qOpts').querySelector('button').focus({preventScroll: true});
 });
-drawCallouts(); showQ();
+deal(); drawCallouts(); showQ();
 
 }
 
@@ -660,7 +721,7 @@ const onScreen = {
   'Spider-Gwen': ['Spider-Man films', 'Spider-Man: Into the Spider-Verse', 2018, 'Hailee Steinfeld (voice)', ['Spider-Man: Into the Spider-Verse (2018)', 'Spider-Man: Across the Spider-Verse (2023)']],
   'Blade': ['Other films', 'Blade', 1998, 'Wesley Snipes', ['Blade (1998)', 'Blade II (2002)', 'Deadpool & Wolverine (2024)']],
   'Kingpin': ['Other films', 'Daredevil', 2003, 'Michael Clarke Duncan (Vincent D\'Onofrio on TV)', ['Daredevil (2003)', 'Spider-Man: Into the Spider-Verse (2018)']],
-  'Doctor Doom': ['Other films', 'Fantastic Four', 2005, 'Julian McMahon', ['Fantastic Four (2005)', 'Avengers: Doomsday (2026)']],
+  'Doctor Doom': ['Other films', 'Fantastic Four', 2005, 'Julian McMahon (Robert Downey Jr. in 2026)', ['Fantastic Four (2005)', 'Avengers: Doomsday (2026)']],
   'Ghost Rider': ['Other films', 'Ghost Rider', 2007, 'Nicolas Cage', ['Ghost Rider (2007)', 'Ghost Rider: Spirit of Vengeance (2012)']]
 };
 
@@ -740,7 +801,7 @@ const moreFiles = {
     'Tom Hiddleston, from Thor (2011) to the Loki series (2021–2023).', 'He is Thor\'s adopted brother, the son of the frost giant Laufey.'],
   'Doctor Doom': ['Victor von Doom', 'Genius inventor and sorcerer in armor, and the ruler of the small country Latveria.',
     [['Fantastic Four #5 (1962)', 'The debut.'], ['Doctor Strange and Doctor Doom: Triumph and Torment (1989)', 'Doom goes to Hell to save his mother\'s soul.']],
-    'Robert Downey Jr. was cast as Doom for Avengers: Doomsday (2026).', 'He hides his face behind his mask because of a scar he cannot stand to see.'],
+    'Robert Downey Jr. in Avengers: Doomsday (2026).', 'He hides his face behind his mask because of a scar he cannot stand to see.'],
   'Cyclops': ['Scott Summers', 'Fires powerful optic blasts from his eyes. A born tactician.',
     [['The X-Men #1 (1963)', 'The first X-Men team.'], ['Astonishing X-Men (2004)', 'Joss Whedon and John Cassaday\'s run, with Scott leading the team.']],
     'James Marsden in X-Men (2000), and Tye Sheridan from X-Men: Apocalypse (2016).', 'His visor is made of ruby quartz, the one thing that can hold back his optic blasts.'],
@@ -1155,14 +1216,14 @@ const drawCards = () => {
   const list = chars.filter(c => (era === 'All' || c.series === era) && (sideF === 'all' || c.side === sideF) && (!q || (c.name + ' ' + c.actor + ' ' + c.film).toLowerCase().includes(q)));
   $('cards').innerHTML = list.map((c, i) => `
     <article class="card" style="--c:${c.c};--r:${tilt[i % tilt.length]}deg">
-      <h3>${esc(c.name)}</h3>
+      <h2>${esc(c.name)}</h2>
       <div class="art">${headArt(c)}</div>
       <div class="body">
         <span class="yr">${c.filmYear}</span>
         <span class="iss">${esc(c.film)}</span>
         <p class="by">Played by ${esc(c.actor)}</p>
         <span class="tags"><span class="era">${esc(c.series)}</span>${c.side === 'villain' ? '<span class="vil">Villain</span>' : ''}</span>
-        <button class="open" type="button" data-open="${esc(c.name)}">Open the file</button>
+        <button class="open" type="button" data-open="${esc(c.name)}">Open the file<span class="sr"> on ${esc(c.name)}</span></button>
       </div>
     </article>`).join('');
   $('none').hidden = list.length > 0;
@@ -1197,7 +1258,7 @@ const drawScreen = () => {
 };
 const drawListing = () => {
   $('listing').innerHTML = shows.filter(s => tvEra === 'All' || s.era === tvEra).map(s => `
-    <li><button type="button" data-ch="${s.ch}" aria-current="${s === tuned}" style="--n:${net[s.network]}">
+    <li style="--n:${net[s.network]}"><button type="button" data-ch="${s.ch}" aria-current="${s === tuned}">
       <span class="ch">${s.ch}</span><span class="st">${esc(s.title)}</span><span class="nw">${esc(s.network)} · ${esc(s.years)}</span>
     </button><label class="tick" for="t-${s.id}"><input type="checkbox" id="t-${s.id}" data-id="${s.id}" ${tvSeen.has(s.id) ? 'checked' : ''}><span class="sr">Watched ${esc(s.title)}</span></label></li>`).join('');
 };
@@ -1212,6 +1273,7 @@ $('listing').addEventListener('click', e => {
   tuned = shows.find(s => s.ch === b.dataset.ch);
   $('screen').classList.remove('flick'); void $('screen').offsetWidth; $('screen').classList.add('flick');
   drawScreen(); drawListing();
+  $('listing').querySelector('[aria-current=true]')?.focus({preventScroll: true});
   if (innerWidth < 900) document.querySelector('.set').scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
 });
 $('listing').addEventListener('change', e => {
@@ -1289,20 +1351,30 @@ const drawQuiz = () => {
   }
   const keys = Object.keys(Q.res), win = keys.reduce((a, b) => (tally[b] || 0) > (tally[a] || 0) ? b : a, keys[0]);
   const r = Q.res[win];
-  if (qk === 'hero') window.LB?.onHero?.(r[0]); else window.LB?.onStone?.(r[0].replace(/^The | Stone$/g, ''));
+  // Kept on this device too, so a result from before signing up still reaches the account.
+  const result = qk === 'hero' ? r[0] : r[0].replace(/^The | Stone$/g, '');
+  store.set('longbox-' + qk, result);
+  if (qk === 'hero') window.LB?.onHero?.(result); else window.LB?.onStone?.(result);
   const art = qk === 'hero' ? `<svg class="pic" viewBox="0 0 120 120" aria-hidden="true"><g filter="url(#rough)">${heads[r[0]]}</g></svg>` : gem(r[1]);
   box.innerHTML = `<div class="pq-res" style="--c:${qk === 'hero' ? chars.find(c => c.name === r[0]).c : r[1]}">
     <div class="pq-art">${art}</div>
     <div><p class="you">You are</p><h3>${esc(r[0])}</h3><p>${esc(qk === 'hero' ? r[1] : r[2])}</p>
     <div class="ctas"><button class="btn red" type="button" id="again">Take it again</button>
-    ${qk === 'hero' ? `<button class="btn" type="button" data-open="${esc(r[0])}">Open their file</button>` : ''}</div></div></div>`;
+    ${qk === 'hero' ? `<button class="btn" type="button" data-open="${esc(r[0])}">Open their file</button>` : ''}
+    <button class="btn" type="button" id="copyRes" data-text="I got ${esc(r[0])} on The Long Box. Which one are you?">Copy my result</button></div></div></div>`;
 };
 $('pquiz').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'again') { qn = 0; tally = {}; drawQuiz(); return; }
   if (b.dataset.open) { openFile(b.dataset.open); return; }
+  if (b.id === 'copyRes') {
+    navigator.clipboard?.writeText(`${b.dataset.text} ${location.href.split('#')[0]}`)
+      .then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Could not copy'; });
+    return;
+  }
   b.dataset.k.split(' ').forEach(k => tally[k] = (tally[k] || 0) + 1);
   qn++; drawQuiz();
+  $('pquiz').querySelector('button').focus({preventScroll: true});
 });
 document.querySelectorAll('.qtabs button').forEach(b => b.addEventListener('click', () => {
   qk = b.dataset.q; qn = 0; tally = {};
@@ -1364,6 +1436,12 @@ const files = {
 };
 Object.assign(files, moreFiles);
 const dlg = $('dossier');
+const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const seenFilm = t => {
+  const [, title, year] = t.match(/^(.*) \((\d{4})\)$/) || [];
+  const film = releaseFilms.find(f => f.title === title && String(f.year) === year);
+  return !!film && window.LB.watched().includes(film.id);
+};
 const openFile = name => {
   const c = chars.find(x => x.name === name), f = files[name];
   if (!c || !f) return;
@@ -1380,20 +1458,35 @@ const openFile = name => {
         <div><dt>Powers</dt><dd>${esc(powers)}</dd></div>
       </dl>
       <h3>Movies to watch</h3>
-      <ul class="reads">${c.watch.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+      <ul class="reads">${c.watch.map(t => `<li>${esc(t)}${seenFilm(t) ? ' <em>Watched</em>' : ''}</li>`).join('')}</ul>
       <p class="dyk"><b>Did you know?</b> ${esc(fact)}</p>
       <p class="origin">From the comics: first appeared in ${esc(c.issue)} (${c.year}), created by ${esc(c.by)}.</p>
+      <p class="flip"><button class="btn" type="button" data-step="-1">Previous file</button><button class="btn" type="button" data-step="1">Next file</button></p>
     </div></div>`;
-  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  dlg.dataset.name = name;
+  dlg.querySelector('.folder').scrollTop = 0;
+  if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
+  // The address bar follows the open file, so a file can be shared as a link.
+  if (on('cards')) history.replaceState(null, '', '#' + slug(name));
 };
+$('dBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-step]'); if (!b) return;
+  const step = +b.dataset.step, i = chars.findIndex(c => c.name === dlg.dataset.name);
+  openFile(chars[(i + step + chars.length) % chars.length].name);
+  $('dBody').querySelector(`[data-step="${step}"]`).focus({preventScroll: true});
+});
+dlg.addEventListener('close', () => { if (on('cards')) history.replaceState(null, '', location.pathname + location.search); });
 $('dClose').addEventListener('click', () => dlg.close ? dlg.close() : dlg.removeAttribute('open'));
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 if (on('cards')) $('cards').addEventListener('click', e => {
   const b = e.target.closest('[data-open]'); if (b) openFile(b.dataset.open);
 });
 // characters.html#spider-man opens that file straight away.
-const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const fromHash = chars.find(c => '#' + slug(c.name) === location.hash);
-if (fromHash && on('cards')) openFile(fromHash.name);
+const openHash = () => {
+  const c = chars.find(x => '#' + slug(x.name) === location.hash);
+  if (c && on('cards')) openFile(c.name);
+};
+addEventListener('hashchange', openHash);
+openHash();
 
 }

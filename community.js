@@ -9,7 +9,15 @@ const pad = n => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const prettyDay = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric'}); };
 
-const sb = C.supabaseUrl && C.supabaseAnonKey && window.supabase ? window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey) : null;
+// The Supabase library is only downloaded once the site has its keys (config.js).
+const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+const configured = !!(C.supabaseUrl && C.supabaseAnonKey);
+const loadLib = () => new Promise((ok, fail) => {
+  const s = document.createElement('script');
+  s.src = LIB; s.onload = ok; s.onerror = () => fail(new Error('Could not load the account system.'));
+  document.head.append(s);
+});
+let sb = null;
 let user = null, profile = null, daily = null, open = [], mine = new Map(), results = new Map(), streak = 0;
 const isMember = () => user && !user.is_anonymous;
 
@@ -191,7 +199,7 @@ const syncProfile = async () => {
   const local = window.LB?.watched?.() || [];
   const norm = window.LB?.normIds || (x => x);
   const merged = norm([...(data?.watched || []), ...local]);
-  const row = {id: user.id, display_name: data?.display_name || user.user_metadata?.display_name || null, fav_hero: data?.fav_hero || null, watched: merged, updated_at: new Date().toISOString()};
+  const row = {id: user.id, display_name: data?.display_name || user.user_metadata?.display_name || null, fav_hero: data?.fav_hero || window.LB?.quizResult?.('hero') || null, fav_stone: data?.fav_stone || window.LB?.quizResult?.('stone') || null, watched: merged, updated_at: new Date().toISOString()};
   ({data, error} = await sb.from('profiles').upsert(row).select().single());
   if (error) throw error;
   profile = data;
@@ -317,10 +325,13 @@ twinBox?.addEventListener('click', async e => {
 
 /* ---------- Start ---------- */
 const start = async () => {
+  if (configured) {
+    try { await loadLib(); sb = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey); } catch (e) { console.warn(e.message); }
+  }
   if (!sb) {
     if ($('daily')) {
       $('daily').innerHTML = pollHTML(sample, {disabled: true});
-      note('Sample poll. Live voting switches on once the site is connected to its database.');
+      note(configured ? 'Could not reach the poll server. Try again in a minute.' : 'Sample poll. Live voting switches on once the site is connected to its database.');
     }
     drawBtn();
     drawTwins();

@@ -10,7 +10,7 @@ An unofficial Marvel fan site, styled like a retro comic, a vinyl record and a b
 - **Play:** Infinity Gauntlet trivia and personality quizzes
 - **Community:** a daily fan poll, optional accounts and Marvel Twins (powered by Supabase)
 
-All artwork is drawn in code with SVG and CSS. There are no image files.
+All artwork is drawn in code with SVG and CSS. The only image file is `share.png`, the preview picture for social posts.
 
 Built with plain HTML, CSS and JavaScript, with help from Claude, an AI coding assistant.
 

@@ -6,9 +6,19 @@
 <title>Movies · The Long Box</title>
 <meta name="claude:search" content="The Long Box is an unofficial, hand-drawn Marvel fan site styled like a retro comic, a vinyl record and a blueprint. This page lists every MCU movie in story order as two vinyl records with four sides, with a watched checklist and progress bars for each Phase.">
 <meta name="description" content="Every MCU movie in story order, with a watched tracker.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#c8102e">
+<link rel="canonical" href="https://miasach15.github.io/the-long-box/movies.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Long Box">
+<meta property="og:title" content="Movies · The Long Box">
+<meta property="og:description" content="Every MCU movie in story order, with a watched tracker.">
+<meta property="og:url" content="https://miasach15.github.io/the-long-box/movies.html">
+<meta property="og:image" content="https://miasach15.github.io/the-long-box/share.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Bowlby+One&family=Saira+Condensed:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Bowlby+One&family=Saira+Condensed:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -31,12 +41,13 @@
         <button role="tab" id="sideC" aria-selected="false" data-side="C">Side C <small>Infinity Saga · After Civil War</small></button>
         <button role="tab" id="sideD" aria-selected="false" data-side="D">Side D <small>Multiverse Saga · After Endgame</small></button>
       </div>
-      <ol class="tracks" id="tracks" aria-live="polite"></ol>
-      <aside class="meter">
+      <ol class="tracks" id="tracks" ></ol>
+      <div class="meter">
         <p class="big"><b id="wCount">0</b> of <span id="wTotal">39</span> watched</p>
+        <p class="next" id="upNext"></p>
         <div class="bars" id="bars"></div>
         <button class="pill ghost" id="resetW" type="button">Clear my ticks</button>
-      </aside>
+      </div>
     </div>
   </div>
 </section>
@@ -47,7 +58,6 @@
   <p><a href="privacy.html">Privacy</a> · <a href="#top">Back to the top</a></p>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="posters.js"></script>
 <script src="app.js"></script>

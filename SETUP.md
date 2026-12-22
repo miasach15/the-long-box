@@ -62,7 +62,11 @@ Each date can have one daily poll. Leave `day` out to make an always-open poll.
 
 | Data | Where | Who can see it |
 | --- | --- | --- |
-| Watch ticks, quiz answers, color choice | The visitor's browser | Only them |
+| Watch and reading ticks, quiz results | The visitor's browser | Only them |
 | Poll votes (guest or account) | Supabase | Only the voter; everyone sees totals |
 | Email, display name, favorite hero, synced watch list | Supabase | Only the account owner |
 | Marvel Twins card (if switched on) | Supabase | Other members who switched it on: display name, quiz results, watched count and shared titles, never email |
+
+## When you add your own domain
+
+The pages tell search engines and social apps where the site lives. Once your domain works, replace `https://miasach15.github.io/the-long-box/` with your domain in every `.html` file (one find and replace).
