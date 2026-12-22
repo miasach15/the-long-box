@@ -13,6 +13,7 @@ const prettyDay = s => { const [y, m, d] = s.split('-').map(Number); return new 
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 const configured = !!(C.supabaseUrl && C.supabaseAnonKey);
 const accountsOpen = C.accountsOpen !== false;
+const emailReady = C.emailReady !== false;
 const loadLib = () => new Promise((ok, fail) => {
   const s = document.createElement('script');
   s.src = LIB; s.onload = ok; s.onerror = () => fail(new Error('Could not load the account system.'));
@@ -203,13 +204,22 @@ const drawAcct = msg => {
       ${tab === 'up' ? field('aName', 'Display name', 'text', 'required minlength="2" maxlength="24" autocomplete="nickname"') : ''}
       ${field('aEmail', 'Email', 'email', 'required autocomplete="email"')}
       ${field('aPass', 'Password', 'password', `required minlength="8" autocomplete="${tab === 'in' ? 'current-password' : 'new-password'}"`)}
+      ${tab === 'up' && !emailReady ? '<p class="afine">Save your password somewhere safe. The site cannot send reset emails yet.</p>' : ''}
       ${tab === 'up' ? `<label class="check" for="aAge"><input id="aAge" type="checkbox" required> I am 13 or older</label>
         <p class="afine">By signing up you agree to how we handle your data in the <a href="privacy.html">privacy page</a>.</p>` : ''}
       <button class="btn red" type="submit">${tab === 'in' ? 'Sign in' : 'Create account'}</button>
-      ${tab === 'in' ? '<button class="link" type="button" id="aForgot">Forgot your password?</button>' : ''}
+      ${tab === 'in' && emailReady ? '<button class="link" type="button" id="aForgot">Forgot your password?</button>' : ''}
     </form>${m}`;
 };
 // Signing in or out redraws the panel a moment later, so the message is kept for that redraw.
+const plain = err => ({
+  user_already_exists: 'That email already has an account. Sign in instead.',
+  email_exists: 'That email already has an account. Sign in instead.',
+  invalid_credentials: 'That email and password do not match.',
+  weak_password: 'Pick a longer or less common password.',
+  email_address_invalid: 'That email address does not look right. Check it for typos.',
+  over_request_rate_limit: 'Too many tries from this connection. Wait a few minutes and try again.'
+})[err.code] || err.message;
 const say = msg => { flash = msg; drawAcct(msg); };
 const openAcct = () => { confirmDelete = false; flash = ''; drawAcct(); dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', ''); };
 const drawBtn = () => { $('acctBtn').textContent = isMember() ? (profile?.display_name || 'My account') : accountsOpen ? 'Sign in' : 'Account'; };
@@ -303,7 +313,7 @@ dlg.addEventListener('submit', async e => {
     await syncProfile();
     say('Account created.');
   } catch (err) {
-    say(err.message);
+    say(plain(err));
   }
 });
 

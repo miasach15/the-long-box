@@ -585,3 +585,42 @@ dialog::backdrop{background:rgba(15,10,5,.72)}
 }
 
 .link{justify-self:start;font:700 15px var(--body);color:var(--red2);background:none;border:0;padding:6px 0;min-height:32px;text-decoration:underline;cursor:pointer}
+
+/* ---------- Home: the whole record stays in view, on every screen ---------- */
+.hero{padding-left:max(5vw,calc((100vw - 1280px)/2),16px);padding-right:max(5vw,calc((100vw - 1280px)/2),16px)}
+.hero .title{font-size:clamp(76px,14.5vw,196px);padding-right:0}
+.hero .stage{margin:clamp(8px,1.5vw,20px) 0 0;justify-items:center;align-content:start;gap:4px}
+.hero .stage svg{width:100%;max-width:640px;height:auto}
+.hero .stage .pill{position:static}
+@media (max-width:900px){
+  .hero{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+  .hero .title{font-size:clamp(64px,21vw,170px)}
+  .hero .stage{margin:12px 0 26px}
+}
+
+/* ---------- Home: up next ---------- */
+.nowband{background:var(--navy,#14213d);color:#fff;border-block:4px solid var(--ink);padding:22px 0}
+.now{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(18px,3vw,36px)}
+.nowdisc{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;border:3px solid #000;
+  background:radial-gradient(circle,var(--gold) 0 34%,#000 35% 37%,transparent 38%),repeating-radial-gradient(circle,#1b1620 0 3px,#2c2533 3px 4px)}
+.nowdisc b{font:400 20px/1 var(--display);color:var(--ink)}
+.nowtext p{margin:0;color:#d6dbe8}
+.nowtext #nowLead{font:700 17px var(--tech);color:var(--gold)}
+.nowtext h2{margin:2px 0 6px;font-size:clamp(24px,3vw,36px);line-height:1.1;color:#fff;text-shadow:none}
+.nowacts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}
+.nowacts a,.nowacts .link{color:#fff;font-weight:700}
+.sleeve .d.going{color:var(--red2);font-weight:700}
+@media (max-width:900px){
+  .now{grid-template-columns:auto minmax(0,1fr)}
+  .nowdisc{width:76px;height:76px}.nowdisc b{font-size:15px}
+  .nowacts{grid-column:1/-1}
+}
+
+/* Doomsday planner */
+.swmeter .pace{margin:12px 0 0;padding-top:12px;border-top:1px solid #c98a5c;font-size:15px;line-height:1.7}
+.swmeter .pace b{font:800 15px var(--body);margin:0;color:inherit}
+.swmeter .pace select{font:700 16px var(--body);min-height:36px;padding:2px 6px;background:#15110e;color:#fff;border:2px solid #c98a5c}
+.nowband{padding-inline:max(5vw,16px)}
+.nowtext h2{font-size:clamp(23px,2.5vw,31px)}
+.hero .stage .pill{margin-top:18px}
+.swhead{align-items:start}

@@ -356,7 +356,6 @@ $('wTotal').textContent = films.length;
 
 
 /* ---------- Road to Doomsday (doomsday page) ---------- */
-if (on('swList')) {
 // Comics reading order: [title, type, year, why, creators]
 const comicTiers = [
   ['Start here', 'Easy first comics for new readers', [
@@ -454,16 +453,34 @@ const doomTiers = [
     ['Spider-Man: Brand New Day', 'Movie', 2026, 'The last MCU movie before Doomsday.']
   ]]
 ];
+const comicParts = comicTiers.map(([tag, name, items]) => [tag, name, items.map(([title, type, year, why, by]) =>
+  ({title, type, year, why, by, id: 'comic-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}))]);
+const doomParts = doomTiers.map(([tag, name, items]) => [tag, name, items.map(([title, type, year, why, id]) =>
+  ({title, type, year, why, id: id || (type === 'Movie' ? filmId(title) : showId(title)) || swId(title)}))]);
+const doomCore = doomParts.slice(0, 3).flatMap(p => p[2]);
+
+if (on('swList')) {
 const isComics = $('swList').dataset.kind === 'comics';
-const parts = isComics
-  ? comicTiers.map(([tag, name, items]) => [tag, name, items.map(([title, type, year, why, by]) =>
-      ({title, type, year, why, by, id: 'comic-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}))])
-  : doomTiers.map(([tag, name, items]) => [tag, name, items.map(([title, type, year, why, id]) =>
-      ({title, type, year, why, id: id || (type === 'Movie' ? filmId(title) : showId(title)) || swId(title)}))]);
+const parts = isComics ? comicParts : doomParts;
 // "Essentials": the Start here picks for comics, the Essential tier for Doomsday.
 const essentials = new Set((isComics ? comicTiers[0] : doomTiers[1])[2].map(i => i[0]));
-const core = isComics ? parts.flatMap(p => p[2]) : parts[0][2].concat(parts[1][2], parts[2][2]);
+const core = isComics ? parts.flatMap(p => p[2]) : doomCore;
 let seen = new Set(store.get('longbox-watched', [])), mode = 'all';
+// Doomsday planner: pick a pace, get a finish date.
+const drawPace = on('pace') && (() => {
+  const list = mode === 'ess' ? core.filter(i => essentials.has(i.title)) : core;
+  const left = list.filter(i => !seen.has(i.id)).length;
+  $('paceRow').hidden = !left;
+  if (!left) return;
+  const d = new Date();
+  d.setDate(d.getDate() + Math.ceil(left * 7 / Number($('pace').value)));
+  $('paceDate').textContent = d.toLocaleDateString(undefined, {month: 'long', day: 'numeric', year: 'numeric'});
+});
+if (drawPace) {
+  $('pace').value = store.get('longbox-pace', 2);
+  if (!$('pace').value) $('pace').value = 2;
+  $('pace').addEventListener('change', () => { store.set('longbox-pace', Number($('pace').value)); drawPace(); });
+}
 const draw = () => {
   const got = core.filter(i => seen.has(i.id)).length, ess = core.filter(i => essentials.has(i.title)), essGot = ess.filter(i => seen.has(i.id)).length;
   $('swCount').textContent = got; $('swTotal').textContent = core.length;
@@ -471,6 +488,7 @@ const draw = () => {
   $('swEss').textContent = `${essGot} of ${ess.length} ${isComics ? 'start-here picks' : 'essentials'}`;
   const next = core.find(i => !seen.has(i.id));
   $('swNext').innerHTML = next ? `Up next: <b>${esc(next.title)}</b>` : 'You have finished the list.';
+  if (drawPace) drawPace();
   const focused = $('swList').contains(document.activeElement) ? document.activeElement.id : null;
   $('swList').innerHTML = parts.map(([tag, name, items]) => {
     const rows = items.filter(i => (mode !== 'ess' || essentials.has(i.title)) && (mode !== 'left' || !seen.has(i.id)));
@@ -501,6 +519,43 @@ $('swModes').addEventListener('click', e => {
 });
 addEventListener('lb-watched', () => { seen = new Set(store.get('longbox-watched', [])); draw(); });
 draw();
+}
+
+/* ---------- Home: up next, and progress on the tracklist ---------- */
+if (on('nowUp')) {
+let last = null;
+const sideName = {A: 'Side A', B: 'Side B', C: 'Side C', D: 'Side D'};
+const drawHome = () => {
+  const seen = new Set(store.get('longbox-watched', []));
+  const lists = {films, shows, doom: doomCore, comics: comicParts.flatMap(p => p[2])};
+  document.querySelectorAll('.sleeve [data-list]').forEach(el => {
+    const list = lists[el.dataset.list], got = list.filter(i => seen.has(i.id)).length;
+    el.dataset.all ??= el.textContent;
+    el.textContent = got ? `${got} of ${list.length}` : el.dataset.all;
+    el.classList.toggle('going', got > 0);
+  });
+  const got = films.filter(f => seen.has(f.id)).length, next = films.find(f => !seen.has(f.id));
+  $('nowTrack').textContent = next ? next.track : '✓';
+  $('nowLead').textContent = !next ? 'All four sides played' : got ? `Up next on ${sideName[next.side]}` : 'Start with this one';
+  $('nowTitle').textContent = next ? next.title : 'You have seen every MCU movie';
+  $('nowNote').textContent = next ? `${next.year}. ${next.note}` : 'The TV shows and the comics are waiting.';
+  $('nowDone').hidden = !next;
+  $('nowDone').textContent = got ? 'Watched it' : 'Already seen it';
+  $('nowUndo').hidden = !last;
+};
+const put = seen => { store.set('longbox-watched', [...seen]); window.LB?.onWatched?.([...seen]); drawHome(); };
+$('nowDone').addEventListener('click', () => {
+  const seen = new Set(store.get('longbox-watched', [])), next = films.find(f => !seen.has(f.id));
+  if (!next) return;
+  seen.add(next.id); last = next.id; put(seen);
+  if ($('nowDone').hidden) $('nowUndo').focus();
+});
+$('nowUndo').addEventListener('click', () => {
+  const seen = new Set(store.get('longbox-watched', []));
+  seen.delete(last); last = null; put(seen); $('nowDone').focus();
+});
+addEventListener('lb-watched', drawHome);
+drawHome();
 }
 
 /* ---------- 3. Gauntlet blueprint + trivia (play page) ---------- */

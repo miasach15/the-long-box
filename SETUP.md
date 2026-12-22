@@ -43,7 +43,8 @@ The anon key is meant to be public, and the security rules protect the data. **N
 
 ## 5. Before you launch
 
-- **Email:** Supabase's built-in email only reaches members of your own Supabase team, so other people cannot make accounts yet. Set up an email sender under **Authentication** > **Emails** > **SMTP Settings**, then change `accountsOpen` to `true` in `config.js`. Until then the site says accounts and Marvel Twins are coming soon, and voting still works.
+- **Email:** Supabase's built-in email only reaches members of your own Supabase team. To let anyone sign up, turn off **Confirm email** under **Authentication** > **Sign In / Providers** > **Email**, then set `accountsOpen` to `true` in `config.js`. The trade-offs: people can type an address that is not theirs, and nobody can reset a forgotten password.
+- **Later, with your own domain:** set up an email sender under **Authentication** > **Emails** > **SMTP Settings**, turn **Confirm email** back on, and change `emailReady` to `true` in `config.js`.
 - **Spam protection:** turn on CAPTCHA under **Authentication** > **Attack Protection** (Cloudflare Turnstile is free). Then tell Claude, because the site code needs a small change to show the CAPTCHA.
 - **Privacy page:** `privacy.html` describes exactly what the site stores. Keep it accurate if you add features.
 

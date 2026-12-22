@@ -7,8 +7,9 @@
 window.LONGBOX_CONFIG = {
   supabaseUrl: 'https://cdeasdxwnsmroaawqzxf.supabase.co',
   supabaseAnonKey: 'sb_publishable_icA_k03NWSl2q5rGGlQkGg_biu4jQpW',
-  // Accounts and Marvel Twins stay "coming soon" until the site can send email (SETUP.md, step 5).
-  // Voting works either way. Change to true to open them.
+  // Accounts and Marvel Twins. false shows "coming soon"; voting works either way.
   accountsOpen: false,
+  // Change to true once Supabase can send email to anyone (SETUP.md, step 5). Turns on "Forgot your password?".
+  emailReady: false,
   contactEmail: ''
 };
