@@ -24,7 +24,7 @@ const header = `<a class="skip" href="#top">Skip to the page</a>
   <nav class="scroll" aria-label="Pages">
     ${pages.map(([href, name]) => `<a href="${href}"${href === here ? ' aria-current="page"' : ''}>${name}</a>`).join('')}
   </nav>
-  <button class="acct" id="acctBtn" type="button">Sign in</button>
+  <button class="acct" id="acctBtn" type="button">Account</button>
   <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="drawer" aria-label="Open the menu"><i></i><i></i><i></i></button>
 </header>
 <div class="drawer" id="drawer" hidden>

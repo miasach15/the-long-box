@@ -12,6 +12,7 @@ const prettyDay = s => { const [y, m, d] = s.split('-').map(Number); return new 
 // The Supabase library is only downloaded once the site has its keys (config.js).
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 const configured = !!(C.supabaseUrl && C.supabaseAnonKey);
+const accountsOpen = C.accountsOpen !== false;
 const loadLib = () => new Promise((ok, fail) => {
   const s = document.createElement('script');
   s.src = LIB; s.onload = ok; s.onerror = () => fail(new Error('Could not load the account system.'));
@@ -146,7 +147,7 @@ const variantCard = sample => {
       </dl>
       <div class="vid-foot" aria-hidden="true"><i></i><i></i><i></i></div>
     </div>
-    ${sample ? '<figcaption>Make an account to get your own Variant ID card.</figcaption>' : ''}
+    ${sample ? `<figcaption>${accountsOpen ? 'Make an account to get your own Variant ID card.' : 'Every account will get its own Variant ID card.'}</figcaption>` : ''}
   </figure>`;
 };
 // Someone who voted as a guest confirms their email first and picks a password after:
@@ -186,6 +187,11 @@ const drawAcct = msg => {
       ${confirmDelete ? '<p class="amsg">This removes your account, votes and saved progress for good. Press the button again to confirm.</p>' : ''}`;
     return;
   }
+  if (!accountsOpen) {
+    $('aBody').innerHTML = `<h2 id="aTitle">Accounts are coming soon</h2>${variantCard(true)}
+      <p>You can already vote in the polls without one. Your ticks and quiz results are saved on this device, and they will move into your account when you make one here.</p>`;
+    return;
+  }
   $('aBody').innerHTML = `<h2 id="aTitle">${tab === 'in' ? 'Sign in' : 'Create an account'}</h2>
     ${tab === 'up' ? variantCard(true) : ''}
     <div class="atabs" role="tablist">
@@ -206,7 +212,7 @@ const drawAcct = msg => {
 // Signing in or out redraws the panel a moment later, so the message is kept for that redraw.
 const say = msg => { flash = msg; drawAcct(msg); };
 const openAcct = () => { confirmDelete = false; flash = ''; drawAcct(); dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', ''); };
-const drawBtn = () => { $('acctBtn').textContent = isMember() ? (profile?.display_name || 'My account') : 'Sign in'; };
+const drawBtn = () => { $('acctBtn').textContent = isMember() ? (profile?.display_name || 'My account') : accountsOpen ? 'Sign in' : 'Account'; };
 
 const syncProfile = async () => {
   if (!isMember()) { profile = null; drawBtn(); return; }
@@ -327,9 +333,9 @@ const twinCard = (t, mine) => {
 };
 const drawTwins = async () => {
   if (!twinBox) return;
-  if (!sb) {
+  if (!sb || (!accountsOpen && !isMember())) {
     twinBox.innerHTML = `<div class="twins">${sampleTwins.map(t => twinCard(t, {fav_hero: 'Spider-Man', fav_stone: 'Soul'})).join('')}</div>
-      <p class="pnote">Sample twins. Matching switches on once the site is connected to its database.</p>`;
+      <p class="pnote">${sb ? 'Coming soon. These are sample twins: real matching starts when accounts open.' : 'Sample twins. Matching switches on once the site is connected to its database.'}</p>`;
     return;
   }
   if (!isMember()) {
