@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play · The Long Box</title>
+<meta name="claude:search" content="The Long Box is an unofficial, hand-drawn Marvel fan site styled like a retro comic, a vinyl record and a blueprint. This page has an Infinity Gauntlet blueprint trivia game and two personality quizzes: which hero and which Infinity Stone are you.">
+<meta name="description" content="Infinity Gauntlet trivia and personality quizzes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Bowlby+One&family=Saira+Condensed:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script src="layout.js"></script>
+
+<main id="top">
+<section class="band blueband" id="gauntlet">
+  <div class="wrap bp">
+    <div class="sechead light">
+      <h2>Project: Gauntlet</h2>
+      <p>Six questions, six slots. Answer right and the stone locks in.</p>
+    </div>
+    <div class="bpgrid">
+      <svg id="glove" viewBox="0 0 520 600" role="img" aria-label="Blueprint drawing of the Infinity Gauntlet with six gem slots">
+        <g class="dim">
+          <path d="M150,40 V560 M144,52 L150,40 L156,52 M144,548 L150,560 L156,548"/>
+          <path d="M170,575 H350 M182,569 L170,575 L182,581 M338,569 L350,575 L338,581"/>
+          <path d="M144,40 h12 M144,560 h12 M170,569 v12 M350,569 v12"/>
+        </g>
+        <g id="gloveArt" transform="translate(70,0)"></g>
+        <g id="tblock"></g>
+        <g id="slots"></g>
+        <g id="callouts"></g>
+      </svg>
+      <div class="quiz" id="quiz">
+        <div class="qtop"><span id="qStep">Stone 1 of 6</span><span id="qScore">0 locked in</span></div>
+        <h3 id="qText">Loading…</h3>
+        <div class="opts" id="qOpts"></div>
+        <p class="fb" id="qFb" aria-live="polite"></p>
+        <button class="pill" id="qNext" type="button" hidden>Next stone</button>
+      </div>
+    </div>
+    <p class="powr">Power: <span id="powr">0 / 6</span></p>
+  </div>
+</section>
+
+<section class="band quizband" id="quizzes">
+  <div class="wrap">
+    <div class="sechead">
+      <h2>Personality quizzes</h2>
+      <p>Seven questions or six. No wrong answers, only honest ones.</p>
+    </div>
+    <div class="qtabs" role="tablist" aria-label="Choose a quiz">
+      <button role="tab" id="tabHero" aria-selected="true" data-q="hero">Which hero are you?</button>
+      <button role="tab" id="tabStone" aria-selected="false" data-q="stone">Which Infinity Stone are you?</button>
+    </div>
+    <div class="pquiz" id="pquiz" aria-live="polite"></div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p>The Long Box is an unofficial fan project. It is not affiliated with or endorsed by Marvel or Disney. Character names belong to their owners.</p>
+  <p><a href="privacy.html">Privacy</a> · <a href="#top">Back to the top</a></p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="community.js"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Road to Doomsday · The Long Box</title>
+<meta name="claude:search" content="The Long Box is an unofficial, hand-drawn Marvel fan site. This page is a curated checklist of the movies and series to watch before Avengers: Doomsday, in foundation, essential, recommended and deep-cut tiers, with an essentials-only filter, a hide-watched option and a progress bar, styled in black and copper. Like a watch-order guide or viewing checklist.">
+<meta name="description" content="Everything to watch before Avengers: Doomsday, as a checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Bowlby+One&family=Saira+Condensed:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script src="layout.js"></script>
+
+<main id="top">
+<section class="band swband tva" id="doomsday">
+  <div class="wrap">
+    <div class="swhead">
+      <div class="sechead">
+        <h2>The road to Doomsday</h2>
+        <p>What to watch before <b>Avengers: Doomsday</b> (December 2026), picked for its announced cast and the multiverse story. Catch up on the foundations first if you need to, then the essentials, then fill in the rest. Ticks are shared with the Movies and TV pages.</p>
+      </div>
+      <div class="swmeter">
+        <p><b id="swCount">0</b> of <span id="swTotal">0</span> watched</p>
+        <i><b id="swBar"></b></i>
+        <p class="sme" id="swEss"></p>
+      </div>
+    </div>
+    <div class="chips" id="swModes" role="group" aria-label="Show">
+      <button type="button" aria-pressed="true" data-m="all">Everything</button>
+      <button type="button" aria-pressed="false" data-m="ess">Essentials only</button>
+      <button type="button" aria-pressed="false" data-m="left">Hide watched</button>
+    </div>
+    <div id="swList"></div>
+    <p class="swnote">Picks are based on the cast Marvel announced for Doomsday. Each title says why it is on the list.</p>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p>The Long Box is an unofficial fan project. It is not affiliated with or endorsed by Marvel or Disney. Character names belong to their owners.</p>
+  <p><a href="privacy.html">Privacy</a> · <a href="#top">Back to the top</a></p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="community.js"></script>
+</body>
+</html>

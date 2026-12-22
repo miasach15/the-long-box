@@ -1,0 +1,11 @@
+// Site settings. Fill these in after you create your Supabase project
+// (Supabase dashboard: Project Settings > API, or Connect).
+//
+// supabaseAnonKey is the "anon" / "publishable" key. It is meant to be public:
+// the security rules in supabase/schema.sql are what protect people's data.
+// Never paste the "service_role" / "secret" key here.
+window.LONGBOX_CONFIG = {
+  supabaseUrl: '',
+  supabaseAnonKey: '',
+  contactEmail: ''
+};

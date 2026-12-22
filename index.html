@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Long Box</title>
+<meta name="claude:search" content="The Long Box is an unofficial, hand-drawn Marvel fan site styled like a retro comic, a vinyl record and a blueprint. The home page has a spinning record of toy heroes, a daily fan poll with streaks, and links to movies, TV, characters and games. Like a comic fanzine.">
+<meta name="description" content="An unofficial, hand-built Marvel fan archive with a daily fan poll.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Bowlby+One&family=Saira+Condensed:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script src="layout.js"></script>
+
+<main id="top">
+<section class="hero">
+  <h1 class="title" aria-label="The Long Box">
+    <span class="the" aria-hidden="true">The</span>
+    <span class="word" aria-hidden="true">L<span class="o" data-head="Spider-Man">O</span>NG</span>
+    <span class="word two" aria-hidden="true">B<span class="o" data-head="Captain America">O</span>X</span>
+  </h1>
+
+  <nav class="sleeve" aria-label="What's on the site">
+    <p class="sl-head"><span>Tracklist</span><span>An unofficial Marvel fan site</span></p>
+    <p class="side">Side A</p>
+    <ol>
+      <li><a href="movies.html"><span class="n">A1</span><b>Movies</b><span class="d">39 films</span></a></li>
+      <li><a href="tv.html"><span class="n">A2</span><b>TV</b><span class="d">29 shows</span></a></li>
+      <li><a href="doomsday.html"><span class="n">A3</span><b>The road to Doomsday</b><span class="d">The full list</span></a></li>
+    </ol>
+    <p class="side">Side B</p>
+    <ol>
+      <li><a href="characters.html"><span class="n">B1</span><b>Characters</b><span class="d">53 files</span></a></li>
+      <li><a href="comics.html"><span class="n">B2</span><b>How to read the comics</b><span class="d">The reading order</span></a></li>
+      <li><a href="play.html"><span class="n">B3</span><b>The Gauntlet and quizzes</b><span class="d">3 games</span></a></li>
+    </ol>
+    <p class="sl-foot">Bonus tracks: <a href="#polls">today's fan poll</a> and <a href="#twins">find your Marvel twin</a>.</p>
+  </nav>
+
+  <div class="stage">
+    <svg id="disc" viewBox="0 0 640 640" role="img" aria-label="A spinning vinyl record with toy hero figures standing around its edge">
+      <defs>
+        <radialGradient id="vinyl" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#2a2430"/>
+          <stop offset=".7" stop-color="#16121a"/>
+          <stop offset="1" stop-color="#0b090d"/>
+        </radialGradient>
+        <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+          <stop offset=".28" stop-color="#fff" stop-opacity="0"/>
+          <stop offset=".42" stop-color="#c9b8ec" stop-opacity=".22"/>
+          <stop offset=".47" stop-color="#fff" stop-opacity=".05"/>
+          <stop offset=".6" stop-color="#fff" stop-opacity="0"/>
+          <stop offset=".74" stop-color="#9a86c7" stop-opacity=".14"/>
+          <stop offset=".82" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="shade" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity=".38"/>
+          <stop offset=".3" stop-color="#fff" stop-opacity="0"/>
+          <stop offset=".62" stop-color="#000" stop-opacity="0"/>
+          <stop offset="1" stop-color="#000" stop-opacity=".38"/>
+        </linearGradient>
+        <radialGradient id="labelG" cx="40%" cy="35%" r="70%">
+          <stop offset="0" stop-color="#f7efdb"/><stop offset="1" stop-color="#e2d6b8"/>
+        </radialGradient>
+        <path id="labelPath" d="M320,320 m-60,0 a60,60 0 1,1 120,0 a60,60 0 1,1 -120,0"/>
+      </defs>
+      <ellipse cx="332" cy="540" rx="190" ry="18" fill="#151313" opacity=".18"/>
+      <g class="spin">
+        <circle cx="320" cy="320" r="205" fill="url(#vinyl)"/>
+        <circle cx="320" cy="320" r="203" fill="none" stroke="#3a3342" stroke-width="2"/>
+        <g id="grooves" fill="none" stroke="#fff"></g>
+        <circle cx="320" cy="320" r="84" fill="url(#labelG)"/>
+        <circle cx="320" cy="320" r="84" fill="none" stroke="#e0261b" stroke-width="6"/>
+        <circle cx="320" cy="320" r="38" fill="none" stroke="#e0261b" stroke-width="1.5"/>
+        <text class="lbl"><textPath href="#labelPath">THE LONG BOX · 39 FILMS · TWO SAGAS · 33⅓ RPM ·</textPath></text>
+        <circle cx="320" cy="320" r="7" fill="#0d0b10"/>
+        <g id="figs"></g>
+      </g>
+      <circle cx="320" cy="320" r="205" fill="url(#sheen)" pointer-events="none"/>
+      <g class="arm" aria-hidden="true">
+        <circle cx="584" cy="86" r="30" fill="#c9c2b0" stroke="#151313" stroke-width="3"/>
+        <circle cx="584" cy="86" r="18" fill="#e2dccb" stroke="#151313" stroke-width="2"/>
+        <circle cx="584" cy="86" r="7" fill="#151313"/>
+        <path d="M584,86 L532,244 L470,296" fill="none" stroke="#151313" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M584,86 L532,244 L470,296" fill="none" stroke="#d8d1bd" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M584,86 L532,244" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" transform="translate(-1.5,0)"/>
+        <rect x="448" y="288" width="40" height="22" rx="4" transform="rotate(-40 468 299)" fill="#e0261b" stroke="#151313" stroke-width="3"/>
+      </g>
+    </svg>
+    <button class="pill" id="spinBtn" type="button" aria-pressed="false">Lift the needle</button>
+  </div>
+</section>
+
+<section class="band pollband" id="polls">
+  <div class="wrap">
+    <div class="sechead light">
+      <h2>Today's poll</h2>
+      <p>A new question every day at midnight. Vote, see what other fans picked, and keep your streak going. No account needed.</p>
+    </div>
+    <div class="pgrid">
+      <article class="poll daily" id="daily" aria-live="polite"></article>
+      <div class="more" id="morePolls" aria-live="polite"></div>
+    </div>
+    <p class="pnote" id="pollNote" role="status"></p>
+  </div>
+</section>
+
+
+
+<section class="band twinband" id="twins">
+  <div class="wrap">
+    <div class="sechead">
+      <h2>Find your Marvel twin</h2>
+      <p>Get matched with fans who watch what you watch, vote how you vote and got the same quiz results. Twins only see each other's display name and what they have in common. No messages, no emails.</p>
+    </div>
+    <div id="twinBox" aria-live="polite"></div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p>The Long Box is an unofficial fan project. It is not affiliated with or endorsed by Marvel or Disney. Character names belong to their owners.</p>
+  <p><a href="privacy.html">Privacy</a> · <a href="#top">Back to the top</a></p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="community.js"></script>
+</body>
+</html>

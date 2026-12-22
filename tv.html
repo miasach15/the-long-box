@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV · The Long Box</title>
+<meta name="claude:search" content="The Long Box is an unofficial, hand-drawn Marvel fan site styled like a retro comic, a vinyl record and a blueprint. This page is a retro TV channel guide to Marvel TV shows from 1977 to today, filterable by era.">
+<meta name="description" content="A channel guide to every Marvel TV show.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Bowlby+One&family=Saira+Condensed:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script src="layout.js"></script>
+
+<main id="top">
+<header class="poster" data-poster="tv">
+  <div class="ptext"><h1>The TV shows</h1><p>A channel guide from 1977 to now</p></div>
+</header>
+
+<section class="band tvband" id="tv">
+  <div class="wrap">
+    <div class="sechead light">
+      <p>From the 1977 Hulk series to Disney+. Pick a channel to tune in, and tick off what you have watched.</p>
+    </div>
+    <div class="tvgrid">
+      <div class="set" aria-live="polite">
+        <div class="cab">
+          <div class="screen" id="screen"></div>
+          <div class="knobs" aria-hidden="true"><i></i><i></i><b></b><b></b><b></b></div>
+        </div>
+        <div class="legs" aria-hidden="true"></div>
+      </div>
+      <div class="guide">
+        <p class="tvprog"><b id="tvCount">0</b> of <span id="tvTotal">29</span> shows watched. Tick the box next to a show; your list is shared with the Movies page.</p>
+        <div class="chips dark" id="tvChips" role="group" aria-label="Filter shows by era"></div>
+        <ol class="listing" id="listing"></ol>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p>The Long Box is an unofficial fan project. It is not affiliated with or endorsed by Marvel or Disney. Character names belong to their owners.</p>
+  <p><a href="privacy.html">Privacy</a> · <a href="#top">Back to the top</a></p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="posters.js"></script>
+<script src="app.js"></script>
+<script src="community.js"></script>
+</body>
+</html>
