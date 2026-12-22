@@ -12,7 +12,9 @@ create table public.profiles (
 );
 alter table public.profiles enable row level security;
 create policy "read own profile" on public.profiles for select to authenticated using (id = auth.uid());
-create policy "create own profile" on public.profiles for insert to authenticated with check (id = auth.uid());
+-- Guest voters are signed in too, so profiles (and Marvel Twins) check that the account is a real one.
+create policy "create own profile" on public.profiles for insert to authenticated
+  with check (id = auth.uid() and coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) is false);
 create policy "update own profile" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 
 -- 2. Polls. A poll with a day is that day's daily poll; a poll without one stays open.

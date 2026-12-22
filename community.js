@@ -149,10 +149,23 @@ const variantCard = sample => {
     ${sample ? '<figcaption>Make an account to get your own Variant ID card.</figcaption>' : ''}
   </figure>`;
 };
+// Someone who voted as a guest confirms their email first and picks a password after:
+// Supabase will not take a password for an unconfirmed address. Password resets land here too.
+let recovering = /type=recovery/.test(location.hash);
+const needsPassword = () => isMember() && (recovering || user.user_metadata?.needs_password);
 const drawAcct = msg => {
   const m = msg ? `<p class="amsg" role="status">${esc(msg)}</p>` : '';
   if (!sb) {
     $('aBody').innerHTML = `<h2 id="aTitle">Accounts</h2>${variantCard(true)}<p>Accounts open when the site is connected to its database.</p>`;
+    return;
+  }
+  if (needsPassword()) {
+    $('aBody').innerHTML = `<h2 id="aTitle">Choose a password</h2>
+      <p>Your email is confirmed. Pick a password so you can sign in on any device.</p>
+      <form id="passForm" class="aform">
+        ${field('aNew', 'New password', 'password', 'required minlength="8" autocomplete="new-password"')}
+        <button class="btn red" type="submit">Save password</button>
+      </form>${m}`;
     return;
   }
   if (isMember()) {
@@ -187,9 +200,12 @@ const drawAcct = msg => {
       ${tab === 'up' ? `<label class="check" for="aAge"><input id="aAge" type="checkbox" required> I am 13 or older</label>
         <p class="afine">By signing up you agree to how we handle your data in the <a href="privacy.html">privacy page</a>.</p>` : ''}
       <button class="btn red" type="submit">${tab === 'in' ? 'Sign in' : 'Create account'}</button>
+      ${tab === 'in' ? '<button class="link" type="button" id="aForgot">Forgot your password?</button>' : ''}
     </form>${m}`;
 };
-const openAcct = () => { confirmDelete = false; drawAcct(); dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', ''); };
+// Signing in or out redraws the panel a moment later, so the message is kept for that redraw.
+const say = msg => { flash = msg; drawAcct(msg); };
+const openAcct = () => { confirmDelete = false; flash = ''; drawAcct(); dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', ''); };
 const drawBtn = () => { $('acctBtn').textContent = isMember() ? (profile?.display_name || 'My account') : 'Sign in'; };
 
 const syncProfile = async () => {
@@ -224,34 +240,64 @@ $('aClose').addEventListener('click', () => dlg.close ? dlg.close() : dlg.remove
 dlg.addEventListener('click', async e => {
   if (e.target === dlg) { dlg.close(); return; }
   const t = e.target.closest('[data-tab]');
-  if (t) { tab = t.dataset.tab; drawAcct(); return; }
-  if (e.target.id === 'aOut') { await sb.auth.signOut(); return; }
+  if (t) { tab = t.dataset.tab; flash = ''; drawAcct(); return; }
+  if (e.target.id === 'aForgot') {
+    const email = $('aEmail');
+    if (!email.reportValidity()) return;
+    const address = email.value.trim();
+    const {error} = await sb.auth.resetPasswordForEmail(address, {redirectTo: new URL('index.html', location.href).href});
+    drawAcct(error ? error.message : 'If that address has an account, a reset link is on its way.');
+    $('aEmail').value = address;
+    return;
+  }
+  if (e.target.id === 'aOut') { tab = 'in'; flash = 'Signed out.'; await sb.auth.signOut(); return; }
   if (e.target.id === 'aDel') {
     if (!confirmDelete) { confirmDelete = true; drawAcct(); return; }
     const {error} = await sb.rpc('delete_me');
     if (error) { drawAcct(error.message); return; }
-    flash = 'Your account and data are deleted.';
+    tab = 'in'; flash = 'Your account and data are deleted.';
     await sb.auth.signOut();
   }
 });
 dlg.addEventListener('submit', async e => {
   e.preventDefault();
+  flash = '';
   const v = id => $(id)?.value.trim();
   try {
-    if (e.target.id === 'profForm') { await saveProfile({display_name: v('aName') || null}); drawAcct('Saved.'); return; }
+    if (e.target.id === 'passForm') {
+      const {data, error} = await sb.auth.updateUser({password: $('aNew').value, data: {needs_password: false}});
+      if (error) throw error;
+      user = data.user; recovering = false;
+      say('Password saved.');
+      return;
+    }
+    if (e.target.id === 'profForm') { await saveProfile({display_name: v('aName') || null}); say('Saved.'); return; }
     if (tab === 'in') {
       const {error} = await sb.auth.signInWithPassword({email: v('aEmail'), password: $('aPass').value});
       if (error) throw error;
       return;
     }
-    const creds = {email: v('aEmail'), password: $('aPass').value};
-    const {data, error} = user?.is_anonymous
-      ? await sb.auth.updateUser({...creds, data: {display_name: v('aName')}})
-      : await sb.auth.signUp({...creds, options: {data: {display_name: v('aName')}}});
+    const email = v('aEmail'), password = $('aPass').value, display_name = v('aName');
+    const checkEmail = 'Check your email for a link to confirm your account.';
+    if (!user?.is_anonymous) {
+      const {data, error} = await sb.auth.signUp({email, password, options: {data: {display_name}}});
+      if (error) throw error;
+      say(data.session ? 'Account created.' : checkEmail);
+      return;
+    }
+    // Turn the guest into a member, so the votes they already cast stay theirs.
+    const {data, error} = await sb.auth.updateUser({email, data: {display_name, needs_password: true}});
+    if (error?.code === 'email_exists') { tab = 'in'; say('That email already has an account. Sign in instead.'); return; }
     if (error) throw error;
-    drawAcct(data.session || !user?.is_anonymous && data.user?.email_confirmed_at ? 'Account created.' : 'Check your email for a link to confirm your account.');
+    if (data.user.is_anonymous) { say(`${checkEmail} You will pick your password after that.`); return; }
+    const done = await sb.auth.updateUser({password, data: {needs_password: false}});
+    if (done.error) throw done.error;
+    await sb.auth.refreshSession();
+    user = done.data.user;
+    await syncProfile();
+    say('Account created.');
   } catch (err) {
-    drawAcct(err.message);
+    say(err.message);
   }
 });
 
@@ -343,6 +389,7 @@ const start = async () => {
     await syncProfile();
     await loadPolls();
     await drawTwins();
+    if (needsPassword()) openAcct();
   } catch (e) {
     if ($('daily')) {
       $('daily').innerHTML = pollHTML(sample, {disabled: true});
@@ -355,8 +402,7 @@ const start = async () => {
     if (evt === 'SIGNED_IN' || evt === 'SIGNED_OUT' || evt === 'USER_UPDATED' || user?.id !== was) {
       setTimeout(async () => {
         try { await syncProfile(); await loadPolls(); await drawTwins(); } catch (e) { note(e.message); }
-        if (dlg.open) drawAcct(isMember() ? 'Signed in.' : flash);
-        flash = '';
+        if (dlg.open) drawAcct(flash || (isMember() ? 'Signed in.' : ''));
       }, 0);
     }
   });
