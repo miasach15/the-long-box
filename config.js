@@ -5,7 +5,7 @@
 // the security rules in supabase/schema.sql are what protect people's data.
 // Never paste the "service_role" / "secret" key here.
 window.LONGBOX_CONFIG = {
-  supabaseUrl: '',
-  supabaseAnonKey: '',
+  supabaseUrl: 'https://cdeasdxwnsmroaawqzxf.supabase.co',
+  supabaseAnonKey: 'sb_publishable_icA_k03NWSl2q5rGGlQkGg_biu4jQpW',
   contactEmail: ''
 };

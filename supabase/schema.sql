@@ -44,6 +44,12 @@ create policy "cast own vote" on public.votes for insert to authenticated with c
   and coalesce((select p.day from public.polls p where p.id = poll_id) <= current_date + 1, true)
 );
 
+-- Exactly what visitors may do with each table; the policies above narrow it to their own rows.
+revoke all on public.profiles, public.polls, public.votes from anon, authenticated;
+grant select on public.polls to anon, authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert on public.votes to authenticated;
+
 -- 4. Totals for a poll, without revealing who voted for what.
 create function public.poll_results(p bigint)
 returns table (choice smallint, n bigint)
@@ -62,7 +68,7 @@ grant execute on function public.delete_me() to authenticated;
 
 -- 6. Polls that are always open.
 insert into public.polls (question, options) values
-  ('What should The Long Box add next?', array['More character files', 'More quizzes', 'A comics reading guide', 'A fan art gallery']),
+  ('What should The Long Box add next?', array['More character files', 'More quizzes', 'Essays about the movies and shows', 'A fan art gallery']),
   ('Team Cap or Team Iron Man?', array['Team Cap', 'Team Iron Man']),
   ('How should a first-timer watch the MCU?', array['Release order', 'Chronological order']),
   ('Comics or movies?', array['Comics', 'Movies', 'Both, equally']);
