@@ -163,7 +163,7 @@ const drawAcct = msg => {
   }
   if (needsPassword()) {
     $('aBody').innerHTML = `<h2 id="aTitle">Choose a password</h2>
-      <p>Your email is confirmed. Pick a password so you can sign in on any device.</p>
+      <p>${recovering ? 'Pick a new password for your account.' : 'Your email is confirmed. Pick a password so you can sign in on any device.'}</p>
       <form id="passForm" class="aform">
         ${field('aNew', 'New password', 'password', 'required minlength="8" autocomplete="new-password"')}
         <button class="btn red" type="submit">Save password</button>
@@ -261,7 +261,7 @@ dlg.addEventListener('click', async e => {
     const email = $('aEmail');
     if (!email.reportValidity()) return;
     const address = email.value.trim();
-    const {error} = await sb.auth.resetPasswordForEmail(address, {redirectTo: new URL('index.html', location.href).href});
+    const {error} = await sb.auth.resetPasswordForEmail(address, {redirectTo: new URL('./', location.href).href});
     drawAcct(error ? error.message : 'If that address has an account, a reset link is on its way.');
     $('aEmail').value = address;
     return;

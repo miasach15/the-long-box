@@ -43,8 +43,8 @@ The anon key is meant to be public, and the security rules protect the data. **N
 
 ## 5. Before you launch
 
-- **Email:** Supabase's built-in email only reaches members of your own Supabase team. To let anyone sign up, turn off **Confirm email** under **Authentication** > **Sign In / Providers** > **Email**, then set `accountsOpen` to `true` in `config.js`. The trade-offs: people can type an address that is not theirs, and nobody can reset a forgotten password.
-- **Later, with your own domain:** set up an email sender under **Authentication** > **Emails** > **SMTP Settings**, turn **Confirm email** back on, and change `emailReady` to `true` in `config.js`.
+- **Email:** Supabase's built-in email only reaches members of your own Supabase team. To let anyone sign up, keep **Confirm email** on and add an email sender under **Authentication** > **Emails** > **SMTP Settings**. The three emails the site uses are in `supabase/email-templates`: paste each one into the template named at the top of the file.
+- **If email ever stops working:** set `emailReady` to `false` in `config.js` to hide the password reset, or `accountsOpen` to `false` to close sign-ups.
 - **Spam protection:** turn on CAPTCHA under **Authentication** > **Attack Protection** (Cloudflare Turnstile is free). Then tell Claude, because the site code needs a small change to show the CAPTCHA.
 - **Privacy page:** `privacy.html` describes exactly what the site stores. Keep it accurate if you add features.
 
